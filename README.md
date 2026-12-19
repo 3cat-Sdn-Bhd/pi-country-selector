@@ -26,7 +26,7 @@ In the Gato project `.pi/settings.json`:
 
 ## Development
 
-Use Bun 1.5.0, as pinned in `package.json`.
+Use the latest Bun 1.5 patch release. CI reads the version range from `package.json`.
 
 ```bash
 bun ci
