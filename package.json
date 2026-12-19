@@ -33,14 +33,12 @@
 	"peerDependencies": {
 		"@earendil-works/pi-coding-agent": "*"
 	},
-	"devDependencies": {
-		"@earendil-works/pi-coding-agent": "*",
-		"@types/node": "^22"
-	},
-	"overrides": {
+	"peerDependenciesMeta": {
 		"@earendil-works/pi-coding-agent": {
-			"minimatch@>=11.0.6 <11.0.10": "^11.0.10",
-			"semver@>=7.0.0 <7.8.6": "^7.8.6"
+			"optional": true
 		}
+	},
+	"devDependencies": {
+		"@types/node": "^22"
 	}
 }

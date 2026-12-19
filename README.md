@@ -27,6 +27,9 @@ In the Gato project `.pi/settings.json`:
 ## Development
 
 Use the latest Bun 1.5 patch release. CI reads the version range from `package.json`.
+Pi provides the extension API at runtime, so it is declared as an optional peer dependency for
+standalone installs. `bun check` covers the filtering code and tests. Linting and formatting also
+cover the extension entry point.
 
 ```bash
 bun ci
