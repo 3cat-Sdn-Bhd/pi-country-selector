@@ -24,7 +24,10 @@ test("malformed and unclosed directives stay unchanged", () => {
 });
 
 test("block preserves CRLF content", () => {
-	assert.equal(filterCountryMarkdown("before\r\n:::ph\t\r\ninside\r\n:::\t\r\nafter", "PH"), "before\r\ninside\r\nafter");
+	assert.equal(
+		filterCountryMarkdown("before\r\n:::ph\t\r\ninside\r\n:::\t\r\nafter", "PH"),
+		"before\r\ninside\r\nafter",
+	);
 });
 
 test("directives are case sensitive", () => {
@@ -39,10 +42,18 @@ test("empty directives are valid", () => {
 });
 
 test("nested or overlapping directives fail without leaking content", () => {
-	for (const content of ["my[outer ph[inner]]", "my[outer my[inner]]", ":::my\nph[inner]\n:::\n", ":::my\n:::ph\n:::\n:::\n"]) {
+	for (const content of [
+		"my[outer ph[inner]]",
+		"my[outer my[inner]]",
+		":::my\nph[inner]\n:::\n",
+		":::my\n:::ph\n:::\n:::\n",
+	]) {
 		assert.throws(() => filterCountryMarkdown(content, "MY"), CountryMarkdownError);
 	}
-	assert.throws(() => filterCountryMarkdown("my[secret ph[secret]]", "MY"), (e: Error) => !e.message.includes("secret"));
+	assert.throws(
+		() => filterCountryMarkdown("my[secret ph[secret]]", "MY"),
+		(e: Error) => !e.message.includes("secret"),
+	);
 });
 
 test("malformed nested marker is generic", () => {

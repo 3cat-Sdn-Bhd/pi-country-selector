@@ -2,7 +2,8 @@ import { relative, resolve } from "node:path";
 import { type Country, filterCountryMarkdown } from "./country.ts";
 
 // A skill whose description is written wholly as `my[...]` is country-specific.
-const EMPTY_SKILL = /[ \t]*<skill>\s*<name>[^<]*<\/name>\s*<description>\s*<\/description>\s*<location>[^<]*<\/location>\s*<\/skill>\n?/g;
+const EMPTY_SKILL =
+	/[ \t]*<skill>\s*<name>[^<]*<\/name>\s*<description>\s*<\/description>\s*<location>[^<]*<\/location>\s*<\/skill>\n?/g;
 
 export function filterSystemPrompt(prompt: string, country: Country): string {
 	return filterCountryMarkdown(prompt, country).replace(EMPTY_SKILL, "");

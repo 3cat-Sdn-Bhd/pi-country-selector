@@ -2,8 +2,8 @@ export const COUNTRIES = ["MY", "PH"] as const;
 export type Country = (typeof COUNTRIES)[number];
 export const DEFAULT_COUNTRY: Country = "MY";
 
-export function isCountry(value: string): value is Country {
-	return (COUNTRIES as readonly string[]).includes(value);
+export function isCountry(value: unknown): value is Country {
+	return COUNTRIES.some((country) => country === value);
 }
 
 type Directive = { start: number; contentStart: number; contentEnd: number; end: number; country: Country };

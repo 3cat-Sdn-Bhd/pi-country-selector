@@ -1,5 +1,12 @@
 import type { ExtensionAPI, ExtensionContext } from "@earendil-works/pi-coding-agent";
-import { COUNTRIES, type Country, CountryMarkdownError, DEFAULT_COUNTRY, filterCountryMarkdown, isCountry } from "./country.ts";
+import {
+	COUNTRIES,
+	type Country,
+	CountryMarkdownError,
+	DEFAULT_COUNTRY,
+	filterCountryMarkdown,
+	isCountry,
+} from "./country.ts";
 import { filterSystemPrompt, isKnowledgePath } from "./prompt.ts";
 
 const COUNTRY_ENTRY = "gato-country";
@@ -28,7 +35,11 @@ export default function gatoKnowledgeReader(pi: ExtensionAPI) {
 		},
 		handler: async (args, ctx) => {
 			const typed = args.trim().toUpperCase();
-			const choice = isCountry(typed) ? typed : ctx.hasUI ? await ctx.ui.select("Knowledge country", [...COUNTRIES]) : undefined;
+			const choice = isCountry(typed)
+				? typed
+				: ctx.hasUI
+					? await ctx.ui.select("Knowledge country", [...COUNTRIES])
+					: undefined;
 			if (!choice || !isCountry(choice)) return;
 			country = choice;
 			pi.appendEntry(COUNTRY_ENTRY, country);
@@ -58,7 +69,9 @@ export default function gatoKnowledgeReader(pi: ExtensionAPI) {
 		if (event.toolName !== "read" || !isKnowledgePath(path, ctx.cwd)) return;
 		try {
 			return {
-				content: event.content.map((p) => (p.type === "text" ? { ...p, text: filterCountryMarkdown(p.text, country) } : p)),
+				content: event.content.map((p) =>
+					p.type === "text" ? { ...p, text: filterCountryMarkdown(p.text, country) } : p,
+				),
 			};
 		} catch (error) {
 			return { content: [{ type: "text", text: reportError(path, error, ctx) }], isError: true };

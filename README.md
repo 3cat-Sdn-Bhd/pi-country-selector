@@ -24,8 +24,17 @@ In the Gato project `.pi/settings.json`:
 { "packages": ["git:github.com/3cat-Sdn-Bhd/pi-country-selector"] }
 ```
 
-## Test
+## Development
+
+Use Bun 1.5.0, as pinned in `package.json`.
 
 ```bash
-npm test
+bun ci
+bun check
+bun lint
+bun fmt --check
+bun test
+bun audit
 ```
+
+Run `bun fmt` to apply formatting.

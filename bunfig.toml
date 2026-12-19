@@ -1,0 +1,9 @@
+[install]
+ignoreScripts = true
+
+[lint]
+maxWarnings = 0
+
+[fmt]
+useTabs = true
+printWidth = 120
