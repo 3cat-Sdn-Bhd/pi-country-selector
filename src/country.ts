@@ -67,14 +67,10 @@ export class CountryMarkdownError extends Error {}
 
 export function filterCountryMarkdown(markdown: string, country: Country): string {
 	const directives = [...inlineDirectives(markdown), ...blockDirectives(markdown)].sort((a, b) => a.start - b.start);
-	for (let i = 1; i < directives.length; i++) {
-		if (directives[i].start < directives[i - 1].end) {
-			throw overlappingDirectives();
-		}
-	}
 	const parts: string[] = [];
 	let cursor = 0;
 	for (const d of directives) {
+		if (d.start < cursor) throw overlappingDirectives();
 		parts.push(markdown.slice(cursor, d.start));
 		if (d.country === country) parts.push(markdown.slice(d.contentStart, d.contentEnd));
 		cursor = d.end;

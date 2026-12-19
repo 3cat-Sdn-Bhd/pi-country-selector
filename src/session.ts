@@ -1,6 +1,7 @@
 import { type Country, DEFAULT_COUNTRY, isCountry } from "./country.ts";
 
 export const COUNTRY_ENTRY = "gato-country";
+const HISTORY_ENTRY_TYPES = new Set(["message", "custom_message", "compaction", "branch_summary"]);
 
 interface SessionEntry {
 	type: string;
@@ -25,12 +26,7 @@ export function countryBranch(entries: readonly SessionEntry[]) {
 			if (!hasHistory) isolated = !!tagged && "isolated" in data && data.isolated === true;
 			else if (choice !== country) isolated = false;
 			country = choice;
-		} else if (
-			entry.type === "message" ||
-			entry.type === "custom_message" ||
-			entry.type === "compaction" ||
-			entry.type === "branch_summary"
-		) {
+		} else if (HISTORY_ENTRY_TYPES.has(entry.type)) {
 			hasHistory = true;
 		}
 	}

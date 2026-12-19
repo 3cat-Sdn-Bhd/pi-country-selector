@@ -7,16 +7,13 @@ export function filterPromptKnowledge<
 >(
 	options: { contextFiles: ContextFile[]; skills: Skill[] },
 	country: Country,
-	reportError: (path: string, error: CountryMarkdownError) => void,
+	reportError: (path: string, message: string) => void,
 ): void {
 	const filter = (value: string, path: string): string | undefined => {
 		try {
 			return filterCountryMarkdown(value, country);
 		} catch (error) {
-			reportError(
-				path,
-				error instanceof CountryMarkdownError ? error : new CountryMarkdownError("Knowledge could not be filtered"),
-			);
+			reportError(path, error instanceof CountryMarkdownError ? error.message : "Knowledge could not be filtered");
 		}
 	};
 	options.contextFiles = options.contextFiles.flatMap((file) => {

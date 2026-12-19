@@ -49,7 +49,7 @@ export default function gatoKnowledgeReader(pi: ExtensionAPI) {
 				});
 				try {
 					const result = await read.execute(id, params, signal, onUpdate, toolCtx);
-					if (isFilteredText() && result.details?.truncation?.firstLineExceedsLimit) {
+					if (result.details?.truncation?.firstLineExceedsLimit && (await isFilteredText())) {
 						// Pi's default oversized-line message suggests reading the raw file with a shell.
 						throw new CountryMarkdownError("A line in the filtered knowledge exceeds the read tool's output limit");
 					}
@@ -130,13 +130,10 @@ export default function gatoKnowledgeReader(pi: ExtensionAPI) {
 			...systemPromptOptions.contextFiles.map((file) => file.path),
 			...systemPromptOptions.skills.map((skill) => skill.filePath),
 		].map((path) => resolve(ctx.cwd, path));
-		filterPromptKnowledge(systemPromptOptions, state.country, (path, error) => {
-			reportError(ctx, `Knowledge withheld from the prompt (${JSON.stringify(path)}): ${error.message}`);
+		filterPromptKnowledge(systemPromptOptions, state.country, (path, message) => {
+			reportError(ctx, `Knowledge withheld from the prompt (${JSON.stringify(path)}): ${message}`);
 		});
-		const canonicalPaths = await Promise.allSettled(paths.map((path) => realpath(path)));
-		knowledgePaths = new Set(paths);
-		for (const result of canonicalPaths) {
-			if (result.status === "fulfilled") knowledgePaths.add(result.value);
-		}
+		const canonicalPaths = await Promise.all(paths.map((path) => realpath(path).catch(() => path)));
+		knowledgePaths = new Set([...paths, ...canonicalPaths]);
 	});
 }

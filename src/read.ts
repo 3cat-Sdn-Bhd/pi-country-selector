@@ -1,29 +1,33 @@
 import { constants } from "node:fs";
 import { access, open, readFile, realpath, stat } from "node:fs/promises";
+import { buffer } from "node:stream/consumers";
 import { type Country, CountryMarkdownError, filterCountryMarkdown } from "./country.ts";
 import { isKnowledgePath } from "./prompt.ts";
 
 const MAX_KNOWLEDGE_BYTES = 8 * 1024 * 1024;
+const knowledgeTooLarge = () => new CountryMarkdownError("Knowledge exceeds the 8 MiB filtering limit");
 
-async function readKnowledge(path: string, country: Country, signal?: AbortSignal): Promise<Buffer> {
-	const handle = await open(path, constants.O_RDONLY | constants.O_NONBLOCK);
+async function* streamFile(path: string, limit?: number, signal?: AbortSignal) {
+	const handle = await open(path, limit === undefined ? "r" : constants.O_RDONLY | constants.O_NONBLOCK);
 	try {
 		const stats = await handle.stat();
-		if (!stats.isFile()) throw new CountryMarkdownError("Knowledge must be a regular text file");
-		const tooLarge = () => new CountryMarkdownError("Knowledge exceeds the 8 MiB filtering limit");
-		if (stats.size > MAX_KNOWLEDGE_BYTES) throw tooLarge();
-		const chunks: Buffer[] = [];
-		let bytes = 0;
-		for await (const chunk of handle.createReadStream({ end: MAX_KNOWLEDGE_BYTES, autoClose: false })) {
-			signal?.throwIfAborted();
-			bytes += chunk.length;
-			if (bytes > MAX_KNOWLEDGE_BYTES) throw tooLarge();
-			chunks.push(chunk);
+		if (limit !== undefined) {
+			if (!stats.isFile()) throw new CountryMarkdownError("Knowledge must be a regular text file");
+			if (stats.size > limit) throw knowledgeTooLarge();
 		}
-		return Buffer.from(filterCountryMarkdown(Buffer.concat(chunks, bytes).toString("utf8"), country));
+		// With a limit, the inclusive end reads one extra byte to detect growth past the cap.
+		const end = limit ?? (stats.isFile() && stats.size > 0 ? stats.size - 1 : undefined);
+		signal?.throwIfAborted();
+		yield* handle.createReadStream({ end, autoClose: false, signal });
 	} finally {
 		await handle.close();
 	}
+}
+
+async function readKnowledge(path: string, country: Country, signal?: AbortSignal): Promise<Buffer> {
+	const content = await buffer(streamFile(path, MAX_KNOWLEDGE_BYTES, signal));
+	if (content.length > MAX_KNOWLEDGE_BYTES) throw knowledgeTooLarge();
+	return Buffer.from(filterCountryMarkdown(content.toString("utf8"), country));
 }
 
 export function countryReadOperations(
@@ -33,52 +37,40 @@ export function countryReadOperations(
 	detectImageMimeType: (path: string) => Promise<string | undefined | null>,
 	signal?: AbortSignal,
 ) {
-	let target: Promise<{ path: string; isKnowledge: boolean }> | undefined;
-	let filteredText = false;
-	const resolveTarget = (path: string) =>
-		(target ??= Promise.all([realpath(path), realpath(cwd)]).then(([canonicalPath, canonicalCwd]) => ({
-			path: canonicalPath,
-			isKnowledge:
-				knowledgePaths.has(path) ||
-				knowledgePaths.has(canonicalPath) ||
-				isKnowledgePath(path, cwd) ||
-				isKnowledgePath(canonicalPath, canonicalCwd),
-		})));
+	const inspectTarget = async (path: string) => {
+		const [canonicalPath, canonicalCwd] = await Promise.all([realpath(path), realpath(cwd)]);
+		const isKnowledge =
+			knowledgePaths.has(path) ||
+			knowledgePaths.has(canonicalPath) ||
+			isKnowledgePath(path, cwd) ||
+			isKnowledgePath(canonicalPath, canonicalCwd);
+		if (isKnowledge && !(await stat(canonicalPath)).isFile()) {
+			throw new CountryMarkdownError("Knowledge must be a regular text file");
+		}
+		await access(canonicalPath, constants.R_OK);
+		const mimeType = await detectImageMimeType(canonicalPath);
+		return { path: canonicalPath, mimeType, filterText: isKnowledge && !mimeType };
+	};
+	let target: ReturnType<typeof inspectTarget> | undefined;
+	const resolveTarget = (path: string) => (target ??= inspectTarget(path));
 
 	return {
-		isFilteredText: () => filteredText,
+		isFilteredText: async () => (await target)?.filterText === true,
 		operations: {
 			async access(path: string) {
-				const file = await resolveTarget(path);
-				if (file.isKnowledge && !(await stat(file.path)).isFile()) {
-					throw new CountryMarkdownError("Knowledge must be a regular text file");
-				}
-				await access(file.path, constants.R_OK);
+				await resolveTarget(path);
 			},
 			async detectImageMimeType(path: string) {
-				const file = await resolveTarget(path);
-				const mimeType = await detectImageMimeType(file.path);
-				filteredText = file.isKnowledge && !mimeType;
-				return mimeType;
+				return (await resolveTarget(path)).mimeType;
 			},
 			async readFile(path: string) {
 				const file = await resolveTarget(path);
-				return filteredText ? readKnowledge(file.path, country, signal) : readFile(file.path, { signal });
+				return file.filterText ? readKnowledge(file.path, country, signal) : readFile(file.path, { signal });
 			},
 			async *createReadStream(path: string) {
 				const file = await resolveTarget(path);
-				if (filteredText) {
-					yield await readKnowledge(file.path, country, signal);
-					return;
-				}
-				const handle = await open(file.path, "r");
-				try {
-					const stats = await handle.stat();
-					const end = stats.isFile() && stats.size > 0 ? stats.size - 1 : undefined;
-					yield* handle.createReadStream({ end, autoClose: false });
-				} finally {
-					await handle.close();
-				}
+				if (file.filterText) yield await readKnowledge(file.path, country, signal);
+				else yield* streamFile(file.path);
 			},
 		},
 	};
