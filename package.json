@@ -28,6 +28,9 @@
 		]
 	},
 	"scripts": {
+		"lint": "bun lint --no-script",
+		"format": "bun fmt",
+		"format:check": "bun fmt --check",
 		"test": "bun test"
 	},
 	"peerDependencies": {

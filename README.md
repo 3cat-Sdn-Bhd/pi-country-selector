@@ -34,10 +34,10 @@ cover the extension entry point.
 ```bash
 bun ci
 bun check
-bun lint
-bun fmt --check
+bun run lint
+bun run format:check
 bun test
 bun audit
 ```
 
-Run `bun fmt` to apply formatting.
+Run `bun run format` to apply formatting.
