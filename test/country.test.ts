@@ -13,14 +13,15 @@ test("inline preserves content and supports bracket depth", () => {
 	assert.equal(filterCountryMarkdown(content, "MY"), String.raw`Before   [nested] \\ [value]   after `);
 });
 
-test("inline marker requires boundary and cannot span lines", () => {
-	const content = "army[not a directive] my[first\nsecond] ph[kept]";
-	assert.equal(filterCountryMarkdown(content, "PH"), "army[not a directive] my[first\nsecond] kept");
+test("inline markers require a word boundary", () => {
+	const content = "army[not a directive] ph[kept]";
+	assert.equal(filterCountryMarkdown(content, "PH"), "army[not a directive] kept");
 });
 
-test("malformed and unclosed directives stay unchanged", () => {
-	const content = "my[unclosed\n:::my trailing text\nblock\n :::\n:::ph\nunclosed block";
-	assert.equal(filterCountryMarkdown(content, "MY"), content);
+test("rejects malformed and unclosed directives", () => {
+	for (const content of ["my[unclosed", "my[first\nsecond]", ":::my trailing text\n:::\n", ":::ph\nunclosed block"]) {
+		assert.throws(() => filterCountryMarkdown(content, "MY"), CountryMarkdownError);
+	}
 });
 
 test("block preserves CRLF content", () => {
