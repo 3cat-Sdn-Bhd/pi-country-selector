@@ -4,24 +4,44 @@
 	"description": "Pi extension that filters AGENTS.md and .agents/skills content by country (MY/PH) before it reaches the model.",
 	"license": "MIT",
 	"type": "module",
+	"engines": {
+		"bun": "1.5.x"
+	},
 	"repository": {
 		"type": "git",
 		"url": "git+https://github.com/3cat-Sdn-Bhd/pi-country-selector.git"
 	},
-	"files": ["src", "README.md"],
-	"keywords": ["pi-package", "pi", "gato", "knowledge", "skills"],
+	"files": [
+		"src",
+		"README.md"
+	],
+	"keywords": [
+		"pi-package",
+		"pi",
+		"gato",
+		"knowledge",
+		"skills"
+	],
 	"pi": {
-		"extensions": ["./src/index.ts"]
+		"extensions": [
+			"./src/index.ts"
+		]
 	},
 	"scripts": {
-		"test": "node --test --experimental-strip-types test/*.test.ts"
+		"lint": "bun lint --no-script",
+		"format": "bun fmt",
+		"format:check": "bun fmt --check",
+		"test": "bun test"
 	},
 	"peerDependencies": {
 		"@earendil-works/pi-coding-agent": "*"
 	},
+	"peerDependenciesMeta": {
+		"@earendil-works/pi-coding-agent": {
+			"optional": true
+		}
+	},
 	"devDependencies": {
-		"@earendil-works/pi-coding-agent": "*",
-		"@types/node": "^22",
-		"typescript": "^5"
+		"@types/node": "^22"
 	}
 }
